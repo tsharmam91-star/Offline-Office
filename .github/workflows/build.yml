@@ -13,10 +13,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Unzip project and fetch offline viewer libraries
+      - name: Unzip project, fix versions, and fetch offline libraries
         run: |
           unzip -o LocalOfficeViewer-Android.zip
           cd LocalOfficeViewer
+          sed -i 's/kotlin = "2.3.0"/kotlin = "2.2.10"/' gradle/libs.versions.toml
+          sed -i 's/composeBom = "2026.08.00"/composeBom = "2026.05.00"/' gradle/libs.versions.toml
+          sed -i 's/webkit = "1.18.0"/webkit = "1.14.0"/' gradle/libs.versions.toml
           bash scripts/fetch-libs.sh
       - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
@@ -27,7 +30,7 @@ jobs:
           cache-provider: basic
       - name: Build Debug APK
         working-directory: LocalOfficeViewer
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: LocalOfficeViewer-APK
