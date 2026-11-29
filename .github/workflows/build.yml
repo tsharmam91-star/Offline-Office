@@ -1,0 +1,35 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Unzip project and fetch offline viewer libraries
+        run: |
+          unzip -o LocalOfficeViewer-Android.zip
+          cd LocalOfficeViewer
+          bash scripts/fetch-libs.sh
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "9.1.0"
+          validate-wrappers: false
+          cache-provider: basic
+      - name: Build Debug APK
+        working-directory: LocalOfficeViewer
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LocalOfficeViewer-APK
+          path: LocalOfficeViewer/app/build/outputs/apk/debug/app-debug.apk
+          
